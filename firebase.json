@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "smartderma-7fedd",
+          "appId": "1:424811139381:android:a2a759bdc35efd0f453c7c",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "smartderma-7fedd",
+          "configurations": {
+            "android": "1:424811139381:android:a2a759bdc35efd0f453c7c",
+            "ios": "1:424811139381:ios:568fb2bd0f8128a7453c7c",
+            "macos": "1:424811139381:ios:568fb2bd0f8128a7453c7c",
+            "web": "1:424811139381:web:54068874802755e1453c7c",
+            "windows": "1:424811139381:web:1d45f365c8202cab453c7c"
+          }
+        }
+      }
+    }
+  }
+}

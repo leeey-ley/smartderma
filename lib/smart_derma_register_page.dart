@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
-import 'package:smartdermav3/registration_successful_page.dart';
-import 'login_screen.dart'; // Import your LoginPage
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'registration_successful_page.dart';
+import 'sign_in_page.dart';
 
 class SmartDermaRegisterPage extends StatefulWidget {
   const SmartDermaRegisterPage({super.key});
@@ -14,19 +17,94 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _usernameController = TextEditingController();
   bool _termsAgreed = false;
   bool _privacyPolicyAgreed = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
   final _formKey = GlobalKey<FormState>();
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _usernameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _registerUser() async {
+    if (!_formKey.currentState!.validate() ||
+        !_termsAgreed ||
+        !_privacyPolicyAgreed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all fields and accept the terms.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // 1. Create Firebase Auth account
+      UserCredential userCredential =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _emailController.text.trim().toLowerCase(),
+        password: _passwordController.text.trim(),
+      );
+
+      User? user = userCredential.user;
+
+      if (user != null) {
+        // 2. Save user details in Firestore with "isFirstTime"
+        try {
+          await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+            'username': _usernameController.text.trim().isNotEmpty
+                ? _usernameController.text.trim()
+                : _emailController.text.trim(),
+            'email': _emailController.text.trim().toLowerCase(),
+            'role': 'user', // default role
+            'createdAt': FieldValue.serverTimestamp(),
+            'lastLogin': FieldValue.serverTimestamp(),
+            'isFirstTime': true, // 👈 mark as first time user
+          });
+        } catch (e) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Firestore error: $e")),
+          );
+        }
+
+        // 3. Navigate to Success Page
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const RegistrationSuccessfulPage(),
+            ),
+          );
+        }
+      }
+    } on FirebaseAuthException catch (e) {
+      String message = "Registration failed. Please try again.";
+
+      if (e.code == 'email-already-in-use') {
+        message = "This email is already in use.";
+      } else if (e.code == 'weak-password') {
+        message = "The password is too weak.";
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -34,32 +112,32 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-    // Define a base width for scaling (you can adjust this)
-    const baseWidth = 411.4; // Example base width of a typical Android phone
+    const baseWidth = 411.4;
     final double widthScaleFactor = screenWidth / baseWidth;
-    final double heightScaleFactor = screenHeight / 896.0; // Example base height
+    final double heightScaleFactor = screenHeight / 896.0;
 
     double scaleWidth(double value) => value * widthScaleFactor;
     double scaleHeight(double value) => value * heightScaleFactor;
-    double scaleFontSize(double value) => value * math.min(widthScaleFactor, heightScaleFactor);
+    double scaleFontSize(double value) =>
+        value * math.min(widthScaleFactor, heightScaleFactor);
 
     return Scaffold(
-      body: SingleChildScrollView( // Make the whole screen scrollable
+      body: SingleChildScrollView(
         child: Container(
           width: screenWidth,
           height: MediaQuery.of(context).size.height,
           decoration: const BoxDecoration(
             image: DecorationImage(
-              image: AssetImage('assets/images/background.png'), // Replace with your actual image path
+              image: AssetImage('assets/images/background.png'),
               fit: BoxFit.cover,
             ),
           ),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)), // Add some horizontal padding
+            padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
             child: Column(
               children: [
                 SizedBox(height: scaleHeight(50)),
-                // Logo Area
+                // Logo
                 Center(
                   child: Column(
                     children: [
@@ -69,11 +147,10 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           color: Color(0xFFFCC0AD),
-                          // Example background for logo
                         ),
                         child: Center(
                           child: Image.asset(
-                            "assets/images/SmartDermaLogo.png", // Smaller placeholder
+                            "assets/images/SmartDermaLogo.png",
                             height: scaleHeight(130),
                           ),
                         ),
@@ -94,11 +171,36 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                   ),
                 ),
                 SizedBox(height: scaleHeight(40)),
+
+                // Form
                 Form(
                   key: _formKey,
                   child: Column(
                     children: [
-                      // Email Address
+                      // Username
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: scaleHeight(8)),
+                        child: TextFormField(
+                          controller: _usernameController,
+                          decoration: InputDecoration(
+                            labelText: 'Username',
+                            labelStyle: TextStyle(fontSize: scaleFontSize(18)),
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(scaleWidth(16.60))),
+                          ),
+                          style: TextStyle(fontSize: scaleFontSize(18)),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter a username';
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      // Email
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: scaleHeight(8)),
                         child: TextFormField(
@@ -109,7 +211,9 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                             labelStyle: TextStyle(fontSize: scaleFontSize(18)),
                             filled: true,
                             fillColor: Colors.white,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(scaleWidth(16.60))),
+                            border: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(scaleWidth(16.60))),
                           ),
                           style: TextStyle(fontSize: scaleFontSize(18)),
                           validator: (value) {
@@ -134,10 +238,14 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                             labelStyle: TextStyle(fontSize: scaleFontSize(18)),
                             filled: true,
                             fillColor: Colors.white,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(scaleWidth(16.60))),
+                            border: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(scaleWidth(16.60))),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                                _obscurePassword
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
                                 size: scaleFontSize(24),
                               ),
                               onPressed: () {
@@ -170,15 +278,20 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                             labelStyle: TextStyle(fontSize: scaleFontSize(18)),
                             filled: true,
                             fillColor: Colors.white,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(scaleWidth(16.60))),
+                            border: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(scaleWidth(16.60))),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                                _obscureConfirmPassword
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
                                 size: scaleFontSize(24),
                               ),
                               onPressed: () {
                                 setState(() {
-                                  _obscureConfirmPassword = !_obscureConfirmPassword;
+                                  _obscureConfirmPassword =
+                                      !_obscureConfirmPassword;
                                 });
                               },
                             ),
@@ -195,8 +308,10 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                           },
                         ),
                       ),
+
                       SizedBox(height: scaleHeight(20)),
-                      // Terms and Conditions
+
+                      // Terms
                       Row(
                         children: [
                           SizedBox(
@@ -204,9 +319,9 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                             height: scaleHeight(30),
                             child: Checkbox(
                               value: _termsAgreed,
-                              onChanged: (bool? value) {
+                              onChanged: (value) {
                                 setState(() {
-                                  _termsAgreed = value!;
+                                  _termsAgreed = value ?? false;
                                 });
                               },
                             ),
@@ -215,12 +330,13 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                           Expanded(
                             child: Text(
                               'I agree to the Terms and Conditions.',
-                              style: TextStyle(fontSize: scaleFontSize(16)),
+                              style:
+                                  TextStyle(fontSize: scaleFontSize(16)),
                             ),
                           ),
                         ],
                       ),
-                      // Privacy Policy
+                      // Privacy
                       Row(
                         children: [
                           SizedBox(
@@ -228,9 +344,9 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                             height: scaleHeight(30),
                             child: Checkbox(
                               value: _privacyPolicyAgreed,
-                              onChanged: (bool? value) {
+                              onChanged: (value) {
                                 setState(() {
-                                  _privacyPolicyAgreed = value!;
+                                  _privacyPolicyAgreed = value ?? false;
                                 });
                               },
                             ),
@@ -239,64 +355,61 @@ class _SmartDermaRegisterPageState extends State<SmartDermaRegisterPage> {
                           Expanded(
                             child: Text(
                               'I have read and accept the Privacy Policy.',
-                              style: TextStyle(fontSize: scaleFontSize(16)),
+                              style:
+                                  TextStyle(fontSize: scaleFontSize(16)),
                             ),
                           ),
                         ],
                       ),
                       SizedBox(height: scaleHeight(30)),
+
                       // Buttons
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
+                          _isLoading
+                              ? const CircularProgressIndicator()
+                              : ElevatedButton(
+                                  onPressed: _registerUser,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF2C2C2C),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: scaleWidth(40),
+                                        vertical: scaleHeight(15)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            scaleWidth(14.47))),
+                                  ),
+                                  child: Text(
+                                    'Register',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: scaleFontSize(16)),
+                                  ),
+                                ),
                           ElevatedButton(
                             onPressed: () {
-                              if (_formKey.currentState != null &&
-                                  _formKey.currentState!.validate() &&
-                                  _termsAgreed &&
-                                  _privacyPolicyAgreed) {
-                                // Perform registration logic (for now, simulate success)
-                                print('Registering...');
-                                Future.delayed(const Duration(seconds: 1), () {
-                                  Navigator.pushReplacement( // Use pushReplacement here
-                                    context,
-                                    MaterialPageRoute(builder: (context) => const RegistrationSuccessfulPage()),
-                                  );
-                                });
-                              } else {
-                                // Show error messages
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Please fill all fields and accept the terms.')),
-                                );
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2C2C2C),
-                              padding: EdgeInsets.symmetric(horizontal: scaleWidth(40), vertical: scaleHeight(15)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(scaleWidth(14.47))),
-                            ),
-                            child: Text(
-                              'Register',
-                              style: TextStyle(color: Colors.white, fontSize: scaleFontSize(16)),
-                            ),
-                          ),
-                          ElevatedButton(
-                            onPressed: () {
-                              // Navigate to login page
-                              print('Navigating to Login...');
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (context) => const LoginPage()),
+                                MaterialPageRoute(
+                                    builder: (context) =>
+                                        const SignInPage()),
                               );
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF2C2C2C),
-                              padding: EdgeInsets.symmetric(horizontal: scaleWidth(40), vertical: scaleHeight(15)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(scaleWidth(14.47))),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: scaleWidth(40),
+                                  vertical: scaleHeight(15)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(scaleWidth(14.47))),
                             ),
                             child: Text(
                               'Login',
-                              style: TextStyle(color: Colors.white, fontSize: scaleFontSize(16)),
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: scaleFontSize(16)),
                             ),
                           ),
                         ],

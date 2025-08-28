@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'dashboard.dart';
-import 'scanpage.dart';
 import 'settings_page.dart';
 
 void main() {
@@ -25,7 +24,6 @@ class _TabscreenState extends State<TabscreenPage> {
 
   final List<Widget> widgetList = const [
     DashboardPage(),
-    ScanPage(),
     SettingsPage(),
   ];
 

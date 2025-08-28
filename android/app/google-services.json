@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "424811139381",
+    "project_id": "smartderma-7fedd",
+    "storage_bucket": "smartderma-7fedd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:424811139381:android:a2a759bdc35efd0f453c7c",
+        "android_client_info": {
+          "package_name": "com.example.smartdermav3"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAentk6RECRJE8ySRRpiXETCLGO9Cv51mg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

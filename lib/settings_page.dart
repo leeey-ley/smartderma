@@ -1,316 +1,415 @@
 import 'package:flutter/material.dart';
-import 'dart:math' as math; // Assuming DashboardPage is in this file or adjust the import path
-import 'startup_page.dart'; // Import your StartupPage widget
-import 'package:smartdermav3/dashboard.dart';
-import 'package:smartdermav3/scanpage.dart';
+import 'dart:math' as math;
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:smartdermav3/startup_page.dart';
+import 'dashboard.dart';
+import 'cloudinary_service.dart';
 
-// This is the SettingsPage widget, designed to be responsive using MediaQuery.
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+class MainAppPage extends StatefulWidget {
+  const MainAppPage({super.key});
+
+  @override
+  State<MainAppPage> createState() => _MainAppPageState();
+}
+
+class _MainAppPageState extends State<MainAppPage> {
+  int _currentIndex = 0;
+
+  final List<Widget> _pages = [
+    const DashboardPage(),
+
+    const SettingsPage(), // Will handle itself without another nav bar
+  ];
 
   @override
   Widget build(BuildContext context) {
-    // Get screen dimensions for responsive layout
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    // Base dimensions for scaling. Using the dimensions from your provided Figma snippet (1080x2400) as the base.
-    // This means that a position/size of X in the Figma will be scaled by screenWidth / 1080 and screenHeight / 2400.
-    const baseWidth = 1080.0;
-    const baseHeight = 2400.0;
-
-    // Calculate scaling factors based on current screen size relative to base dimensions.
-    final double widthScaleFactor = screenWidth / baseWidth;
-    final double heightScaleFactor = screenHeight / baseHeight;
-
-    // Helper functions for scaling dimensions and font sizes.
-    // We use the minimum of width and height scale factors for font size to prevent text from becoming too large or small
-    // in extreme aspect ratios.
-    double scaleWidth(double value) => value * widthScaleFactor;
-    double scaleHeight(double value) => value * heightScaleFactor;
-    double scaleFontSize(double value) => value * math.min(widthScaleFactor, heightScaleFactor);
-
-    // Define the height of the bottom navigation bar
-    final double bottomBarHeight = scaleHeight(100); // Using the same scaled height as the bottom bar container
-
-
     return Scaffold(
-      body: Container(
-        width: screenWidth,
-        height: screenHeight,
-        decoration: const BoxDecoration(
-          color: Color(0xFFFFB4A2), // Background color from the Figma snippet
-        ),
-        child: Stack(
-          children: [
-            // --- Scrollable Content Area ---
-            // Position the SingleChildScrollView to occupy the space above the bottom bar
-            Positioned(
-              top: 0, // Start from the top of the Stack
-              left: 0,
-              right: 0,
-              bottom: bottomBarHeight, // End above the bottom navigation bar
-              child: SingleChildScrollView(
-                child: Column( // Use a Column to arrange content vertically
-                  crossAxisAlignment: CrossAxisAlignment.start, // Align content to the start
-                  children: [
-                    // Header Area (using Stack for positioned elements within the Column)
-                    SizedBox(
-                       // Give the header Stack a defined height (adjust as needed)
-                       // This height should accommodate the positioned elements within it.
-                       height: scaleHeight(400), // Example height, adjust based on your design
-                       child: Stack(
-                         children: [
-                            // Darker pink top background section (positioned and sized using scaled values)
-                            Positioned(
-                              left: scaleWidth(0),
-                              top: scaleHeight(0),
-                              child: Container(
-                                width: screenWidth, // Make it span the full width of the screen
-                                height: scaleHeight(268), // Scaled height from snippet
-                                decoration: const BoxDecoration(color: Color(0xFFB5828C)), // Color from snippet
-                              ),
-                            ),
-                             // Oval shape in the top right (positioned and sized using scaled values)
-                            Positioned(
-                              right: scaleWidth(0), // Adjusted position to be on the right edge
-                              top: scaleHeight(100), // Adjusted top position to be slightly lower
-                              child: Container(
-                                width: scaleWidth(300), // Adjusted Width for a more pronounced oval
-                                height: scaleHeight(300), // Adjusted Height for a more pronounced oval
-                                decoration: const ShapeDecoration(
-                                  color: Color.fromARGB(255, 243, 164, 144), // Color from snippet
-                                  shape: OvalBorder(), // Oval shape
-                                ),
-                              ),
-                            ),
-                             // Placeholder for content within the top right oval (positioned and sized using scaled values)
-                             // This is where you might put a profile icon or image as seen in the image.
-                            Positioned(
-                              right: scaleWidth(70), // Adjusted position to be centered in the oval
-                              top: scaleHeight(170), // Adjusted top position to be centered in the oval
-                              child: SizedBox(
-                                width: scaleWidth(160), // Adjusted Width
-                                height: scaleHeight(160), // Adjusted Height
-                                // Replace with your actual content, e.g., an Icon or CircleAvatar for the profile picture/icon
-                                child: Center(
-                                     child: Icon( // Placeholder person icon
-                                       Icons.person,
-                                       size: scaleFontSize(80), // Scaled icon size
-                                       color: Colors.white, // Icon color
-                                     ),
-                                  ),
-                                ),
-                              ),
-                              // "SETTINGS" text (positioned and sized using scaled values)
-                              Positioned(
-                                left: scaleWidth(22), // Scaled X-coordinate from snippet
-                                top: scaleHeight(171), // Scaled Y-coordinate from snippet
-                                child: SizedBox(
-                                  width: scaleWidth(466), // Scaled Width from snippet
-                                  height: scaleHeight(93), // Scaled Height from snippet
-                                  child: Text(
-                                    'SETTINGS', // Changed text to SETTINGS
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.black, // Text color from snippet
-                                      fontSize: scaleFontSize(50), // Scaled font size from snippet
-                                      fontFamily: 'Inter', // Font family from snippet
-                                      fontWeight: FontWeight.w400, // Font weight from snippet
-                                      height: 0.98, // Line height from snippet
-                                    ),
-                                  ),
-                                ),
-                              ),
-                               // Logo in the top left corner (removed as requested)
-                               // Positioned(
-                               //   left: scaleWidth(20), // Adjust left padding as needed
-                               //   top: scaleHeight(50), // Adjust top padding as needed
-                               //   child: Image.asset(
-                               //     'assets/images/SmartDermaLogo.png', // Replace with your actual logo image asset path
-                               //     width: scaleWidth(150), // Scaled width for the logo (adjust as needed)
-                               //     height: scaleHeight(150), // Scaled height for the logo (adjust as needed)
-                               //     fit: BoxFit.contain, // Adjust fit based on your logo's aspect ratio
-                               //   ),
-                               // ),
-                         ],
-                       ),
-                    ),
-
-                    SizedBox(height: scaleHeight(30)), // Spacing below header
-
-                    // Account Section
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Account',
-                            style: TextStyle(
-                              fontSize: scaleFontSize(40),
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF2C2C2C),
-                            ),
-                          ),
-                          SizedBox(height: scaleHeight(10)),
-                          SettingsListItem(
-                            text: 'Change Email',
-                            onTap: () {
-                              print('Change Email tapped');
-                              // TODO: Implement navigation or action for Change Email
-                            },
-                            scaleWidth: scaleWidth,
-                            scaleHeight: scaleHeight,
-                            scaleFontSize: scaleFontSize,
-                          ),
-                          SizedBox(height: scaleHeight(10)),
-                          SettingsListItem(
-                            text: 'Change Password',
-                            onTap: () {
-                              print('Change Password tapped');
-                              // TODO: Implement navigation or action for Change Password
-                            },
-                            scaleWidth: scaleWidth,
-                            scaleHeight: scaleHeight,
-                            scaleFontSize: scaleFontSize,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    SizedBox(height: scaleHeight(30)), // Spacing between sections
-
-                    // Notification Section
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Notification',
-                            style: TextStyle(
-                              fontSize: scaleFontSize(40),
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF2C2C2C),
-                            ),
-                          ),
-                          SizedBox(height: scaleHeight(10)),
-                          SettingsNotificationItem(
-                             text: 'On/Off',
-                             scaleWidth: scaleWidth,
-                             scaleHeight: scaleHeight,
-                             scaleFontSize: scaleFontSize,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    SizedBox(height: scaleHeight(30)), // Spacing between sections
-
-                    // About Section
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'About',
-                            style: TextStyle(
-                              fontSize: scaleFontSize(40),
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF2C2C2C),
-                            ),
-                          ),
-                          SizedBox(height: scaleHeight(10)),
-                          SettingsListItem(
-                            text: 'Terms and Condition',
-                            onTap: () {
-                              print('Terms and Condition tapped');
-                              // TODO: Implement navigation or action for Terms and Condition
-                            },
-                            scaleWidth: scaleWidth,
-                            scaleHeight: scaleHeight,
-                            scaleFontSize: scaleFontSize,
-                          ),
-                          SizedBox(height: scaleHeight(10)),
-                          SettingsListItem(
-                            text: 'Privacy Policy',
-                            onTap: () {
-                              print('Privacy Policy tapped');
-                              // TODO: Implement navigation or action for Privacy Policy
-                            },
-                            scaleWidth: scaleWidth,
-                            scaleHeight: scaleHeight,
-                            scaleFontSize: scaleFontSize,
-                          ),
-                          SizedBox(height: scaleHeight(10)),
-                          SettingsListItem(
-                            text: 'About us',
-                            onTap: () {
-                              print('About us tapped');
-                              // TODO: Implement navigation or action for About us
-                            },
-                            scaleWidth: scaleWidth,
-                            scaleHeight: scaleHeight,
-                            scaleFontSize: scaleFontSize,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    SizedBox(height: scaleHeight(40)), // Increased spacing before Logout button
-
-                    // Logout Button
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
-                      child: Center( // Center the button horizontally
-                        child: ElevatedButton(
-                          onPressed: () {
-                            print('Logout button tapped');
-                            // Navigate to the StartupPage and remove all previous routes
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(builder: (context) => StartupPage()), // Navigate to StartupPage
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFB5828C), // Background color matching the theme
-                            padding: EdgeInsets.symmetric(
-                              horizontal: scaleWidth(50), // Horizontal padding
-                              vertical: scaleHeight(15), // Vertical padding
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(scaleWidth(30)), // Rounded corners
-                            ),
-                          ),
-                          child: Text(
-                            'Logout',
-                            style: TextStyle(
-                              fontSize: scaleFontSize(35), // Scaled font size
-                              color: Colors.white, // White text color
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-
-                    // Add padding at the bottom of the scrollable content
-                    // to make sure the last items are not hidden by the bottom bar
-                     SizedBox(height: scaleHeight(20)), // Add some padding at the very bottom
-                  ],
-                ),
-              ),
-            ),
-          ]),
+      body: _pages[_currentIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        backgroundColor: const Color.fromARGB(181, 243, 164, 144),
+        onTap: (index) {
+          setState(() => _currentIndex = index);
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.camera), label: 'Scan'),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'),
+        ],
       ),
     );
   }
 }
 
-// Helper widget for list items in Settings
+// ---------------------- Settings Page -----------------------
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  double screenWidth = 0;
+  double screenHeight = 0;
+  late double widthScaleFactor;
+  late double heightScaleFactor;
+  late double Function(double) scaleWidth;
+  late double Function(double) scaleHeight;
+  late double Function(double) scaleFontSize;
+
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  File? _profileImage;
+  String? _profileImageUrl;
+  bool _isNotificationEnabled = true;
+
+  final CloudinaryService _cloudinaryService = CloudinaryService();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    User? user = _auth.currentUser;
+    if (user != null) {
+      DocumentSnapshot userDoc =
+          await _firestore.collection('users').doc(user.uid).get();
+      if (userDoc.exists) {
+        setState(() {
+          _profileImageUrl = userDoc['profileImage'] ?? null;
+          _isNotificationEnabled = userDoc['notification'] ?? true;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickProfileImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    if (pickedFile != null) {
+      File image = File(pickedFile.path);
+      setState(() => _profileImage = image);
+
+      String? uploadedUrl = await _cloudinaryService.uploadImage(image);
+      if (uploadedUrl != null) {
+        await _saveProfileImageUrl(uploadedUrl);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Failed to upload image')));
+      }
+    }
+  }
+
+  Future<void> _saveProfileImageUrl(String url) async {
+    User? user = _auth.currentUser;
+    if (user != null) {
+      await _firestore.collection('users').doc(user.uid).update({
+        'profileImage': url,
+      });
+      setState(() {
+        _profileImageUrl = url;
+      });
+    }
+  }
+
+  Future<void> _changeEmail() async {
+    User? user = _auth.currentUser;
+    TextEditingController emailController = TextEditingController();
+    if (user != null) {
+      await showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Change Email'),
+            content: TextField(
+              controller: emailController,
+              decoration: const InputDecoration(hintText: "New Email"),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  try {
+                    await user.updateEmail(emailController.text.trim());
+                    await _firestore
+                        .collection('users')
+                        .doc(user.uid)
+                        .update({'email': emailController.text.trim()});
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Email updated successfully')));
+                  } catch (e) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Error: $e')));
+                  }
+                },
+                child: const Text('Save'),
+              ),
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel')),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  Future<void> _changePassword() async {
+    User? user = _auth.currentUser;
+    TextEditingController passwordController = TextEditingController();
+    if (user != null) {
+      await showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Change Password'),
+            content: TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(hintText: "New Password"),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  try {
+                    await user.updatePassword(passwordController.text.trim());
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Password updated successfully')));
+                  } catch (e) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Error: $e')));
+                  }
+                },
+                child: const Text('Save'),
+              ),
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel')),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  void _toggleNotification(bool value) async {
+    setState(() => _isNotificationEnabled = value);
+    User? user = _auth.currentUser;
+    if (user != null) {
+      await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .update({'notification': value});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:
+              Text(value ? 'Notifications are ON' : 'Notifications are OFF')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    screenWidth = MediaQuery.of(context).size.width;
+    screenHeight = MediaQuery.of(context).size.height;
+    widthScaleFactor = screenWidth / 1080.0;
+    heightScaleFactor = screenHeight / 2400.0;
+    scaleWidth = (double value) => value * widthScaleFactor;
+    scaleHeight = (double value) => value * heightScaleFactor;
+    scaleFontSize =
+        (double value) => value * math.min(widthScaleFactor, heightScaleFactor);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFB4A2),
+      body: buildSettingsContent(),
+    );
+  }
+
+  Widget buildSettingsContent() {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Container(
+            width: screenWidth,
+            height: scaleHeight(300),
+            color: const Color(0xFFB5828C),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: scaleWidth(30),
+                  top: scaleHeight(40),
+                  child: GestureDetector(
+                    onTap: _pickProfileImage,
+                    child: CircleAvatar(
+                      radius: scaleWidth(70),
+                      backgroundColor: Colors.white,
+                      backgroundImage: _profileImage != null
+                          ? FileImage(_profileImage!)
+                          : _profileImageUrl != null
+                              ? NetworkImage(_profileImageUrl!) as ImageProvider
+                              : null,
+                      child: (_profileImage == null && _profileImageUrl == null)
+                          ? Icon(Icons.person,
+                              size: scaleFontSize(70), color: Colors.white)
+                          : null,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: scaleWidth(20),
+                  top: scaleHeight(60),
+                  child: Text('SETTINGS',
+                      style: TextStyle(
+                          fontSize: scaleFontSize(50),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SettingsCard(
+            title: 'Account',
+            children: [
+              SettingsListItem(
+                  text: 'Change Email',
+                  onTap: _changeEmail,
+                  scaleWidth: scaleWidth,
+                  scaleHeight: scaleHeight,
+                  scaleFontSize: scaleFontSize),
+              SettingsListItem(
+                  text: 'Change Password',
+                  onTap: _changePassword,
+                  scaleWidth: scaleWidth,
+                  scaleHeight: scaleHeight,
+                  scaleFontSize: scaleFontSize),
+            ],
+            scaleWidth: scaleWidth,
+            scaleHeight: scaleHeight,
+            scaleFontSize: scaleFontSize,
+          ),
+          const SizedBox(height: 20),
+          SettingsCard(
+            title: 'Notifications',
+            children: [
+              SettingsNotificationItem(
+                  isNotificationEnabled: _isNotificationEnabled,
+                  toggleNotification: _toggleNotification,
+                  scaleWidth: scaleWidth,
+                  scaleHeight: scaleHeight,
+                  scaleFontSize: scaleFontSize),
+            ],
+            scaleWidth: scaleWidth,
+            scaleHeight: scaleHeight,
+            scaleFontSize: scaleFontSize,
+          ),
+          const SizedBox(height: 20),
+          SettingsCard(
+            title: 'About',
+            children: [
+              SettingsListItem(
+                  text: 'Terms and Conditions',
+                  onTap: () {},
+                  scaleWidth: scaleWidth,
+                  scaleHeight: scaleHeight,
+                  scaleFontSize: scaleFontSize),
+              SettingsListItem(
+                  text: 'Privacy Policy',
+                  onTap: () {},
+                  scaleWidth: scaleWidth,
+                  scaleHeight: scaleHeight,
+                  scaleFontSize: scaleFontSize),
+              SettingsListItem(
+                  text: 'About Us',
+                  onTap: () {},
+                  scaleWidth: scaleWidth,
+                  scaleHeight: scaleHeight,
+                  scaleFontSize: scaleFontSize),
+            ],
+            scaleWidth: scaleWidth,
+            scaleHeight: scaleHeight,
+            scaleFontSize: scaleFontSize,
+          ),
+          const SizedBox(height: 30),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
+            child: ElevatedButton(
+              onPressed: () async {
+                await _auth.signOut();
+                Navigator.pushReplacement(context,
+                    MaterialPageRoute(builder: (context) => const StartupPage()));
+              },
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFB5828C),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: scaleWidth(50), vertical: scaleHeight(15)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(scaleWidth(30)))),
+              child: Text('Logout',
+                  style: TextStyle(
+                      fontSize: scaleFontSize(35), fontWeight: FontWeight.bold)),
+            ),
+          ),
+          const SizedBox(height: 30),
+        ],
+      ),
+    );
+  }
+}
+
+// ----------------------- Widgets ----------------------------
+class SettingsCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  final double Function(double) scaleWidth;
+  final double Function(double) scaleHeight;
+  final double Function(double) scaleFontSize;
+
+  const SettingsCard({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.scaleWidth,
+    required this.scaleHeight,
+    required this.scaleFontSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: scaleWidth(20)),
+      padding: EdgeInsets.all(scaleWidth(20)),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(scaleWidth(20)),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: scaleWidth(10),
+                offset: Offset(0, scaleHeight(5)))
+          ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: TextStyle(
+                  fontSize: scaleFontSize(40), fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          ...children
+        ],
+      ),
+    );
+  }
+}
+
 class SettingsListItem extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
@@ -318,157 +417,64 @@ class SettingsListItem extends StatelessWidget {
   final double Function(double) scaleHeight;
   final double Function(double) scaleFontSize;
 
-  const SettingsListItem({
-    super.key,
-    required this.text,
-    required this.onTap,
-    required this.scaleWidth,
-    required this.scaleHeight,
-    required this.scaleFontSize,
-  });
+  const SettingsListItem(
+      {super.key,
+      required this.text,
+      required this.onTap,
+      required this.scaleWidth,
+      required this.scaleHeight,
+      required this.scaleFontSize});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: double.infinity, // Make the width take up all available space
-        // Removed fixed width to allow expansion
-        // width: scaleWidth(627), // Example width based on your image
-        height: scaleHeight(124), // Example height based on your image
-        margin: EdgeInsets.symmetric(vertical: scaleHeight(5)), // Add some vertical margin between items
-        padding: EdgeInsets.symmetric(horizontal: scaleWidth(20)), // Add some padding
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+            horizontal: scaleWidth(20), vertical: scaleHeight(15)),
+        margin: EdgeInsets.symmetric(vertical: scaleHeight(5)),
         decoration: BoxDecoration(
-          color: Colors.white, // White background
-          borderRadius: BorderRadius.circular(scaleWidth(16.6)), // Rounded corners
-          boxShadow: [ // Optional shadow
-            BoxShadow(
-              color: Colors.black.withOpacity(0.25),
-              offset: Offset(0, scaleHeight(8.3)),
-              blurRadius: scaleWidth(8.3),
-            ),
-          ],
+          color: Colors.grey[100],
+          borderRadius: BorderRadius.circular(scaleWidth(15)),
         ),
-        alignment: Alignment.centerLeft, // Align text to the left
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: scaleFontSize(33.2),
-            color: const Color(0xFF303030),
-          ),
-        ),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: scaleFontSize(32), fontWeight: FontWeight.w500)),
       ),
     );
   }
 }
 
-// Helper widget for the Notification toggle item
-class SettingsNotificationItem extends StatefulWidget {
-   final String text;
-   final double Function(double) scaleWidth;
-   final double Function(double) scaleHeight;
-   final double Function(double) scaleFontSize;
+class SettingsNotificationItem extends StatelessWidget {
+  final bool isNotificationEnabled;
+  final Function(bool) toggleNotification;
+  final double Function(double) scaleWidth;
+  final double Function(double) scaleHeight;
+  final double Function(double) scaleFontSize;
 
   const SettingsNotificationItem({
     super.key,
-    required this.text,
+    required this.isNotificationEnabled,
+    required this.toggleNotification,
     required this.scaleWidth,
     required this.scaleHeight,
     required this.scaleFontSize,
   });
 
   @override
-  _SettingsNotificationItemState createState() => _SettingsNotificationItemState();
-}
-
-class _SettingsNotificationItemState extends State<SettingsNotificationItem> {
-  bool _isNotificationEnabled = true; // Initial state of the toggle
-
-  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity, // Make the width take up all available space
-      // Removed fixed width to allow expansion
-      // width: widget.scaleWidth(627), // Example width
-      height: widget.scaleHeight(124), // Example height
-      margin: EdgeInsets.symmetric(vertical: widget.scaleHeight(5)), // Add some vertical margin
-      padding: EdgeInsets.symmetric(horizontal: widget.scaleWidth(20)), // Add some padding
-      decoration: BoxDecoration(
-        color: Colors.white, // White background
-        borderRadius: BorderRadius.circular(widget.scaleWidth(16.6)), // Rounded corners
-        boxShadow: [ // Optional shadow
-          BoxShadow(
-            color: Colors.black.withOpacity(0.25),
-            offset: Offset(0, widget.scaleHeight(8.3)),
-            blurRadius: widget.scaleWidth(8.3),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween, // Space out text and toggle
-        children: [
-          Text(
-            widget.text,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text('Notifications',
             style: TextStyle(
-              fontSize: widget.scaleFontSize(33.2),
-              color: const Color(0xFF303030),
-            ),
-          ),
-          Switch(
-            value: _isNotificationEnabled,
-            onChanged: (bool newValue) {
-              setState(() {
-                _isNotificationEnabled = newValue;
-              });
-              print('Notification toggled: $_isNotificationEnabled');
-              // TODO: Implement actual notification toggle logic
-            },
-             activeColor: const Color(0xFFB5828C), // Color when the switch is on
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class Navigation extends StatefulWidget {
-  const Navigation({super.key});
-
-  @override
-  State<Navigation> createState() => _NavigationState();
-}
-
-class _NavigationState extends State<Navigation> {
-  int myIndex = 0;
-  List<Widget> widgetList = const [
-    DashboardPage(),
-    ScanPage(),//const Center(child: Text('Home Page')),
-    SettingsPage(),//const Center(child: Text('Settings Page')),
-    //const Center(child: Text('Profile Page')),
-  ];
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: widgetList[myIndex],
-        ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        showUnselectedLabels: true,
-        currentIndex: myIndex,
-        backgroundColor: Color.fromARGB(181, 243, 164, 144),
-        onTap: (index) {
-          setState(() {
-            myIndex = index;
-          });
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.camera), label: 'Scan'),
-          BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'),
-          
-        ],
-      ),
+                fontSize: scaleFontSize(32), fontWeight: FontWeight.w500)),
+        Switch(
+            value: isNotificationEnabled,
+            onChanged: toggleNotification,
+            activeColor: const Color(0xFFB5828C)),
+      ],
     );
   }
 }

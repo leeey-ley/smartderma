@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart'; // Import the login screen
+import 'sign_in_page.dart'; // Import the login screen
 import 'dart:math' as math;
 
 class RegistrationSuccessfulPage extends StatelessWidget {
@@ -80,7 +80,7 @@ class RegistrationSuccessfulPage extends StatelessWidget {
                   // Navigate to the login page using push
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                    MaterialPageRoute(builder: (context) => const SignInPage()),
                   );
                 },
                 child: Container(
